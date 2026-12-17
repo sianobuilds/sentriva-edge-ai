@@ -14,9 +14,9 @@ type Page = typeof tabs[number]['id']
 type RecordedFrame = Pick<Frame, 'frame_index'|'timestamp'|'width'|'height'|'timestamp_source'> & {tracks: Omit<Track, 'ground_position'>[]}
 type Replay = {model: string; frames: RecordedFrame[]}
 const copy = {
-  ja: {scope:'公開リプレイ | 記録済みの CPU 推論を動画と同期して表示します。設定はこのブラウザーに保存され、記録済み判定は変わりません。', privacy:'映像全体にモザイク処理を行い、音声を除去しています。検出枠は元映像の記録値です。', error:'公開リプレイのデータを読み込めませんでした。', model:'保持データ 213 枚で評価した結果'},
-  en: {scope:'Public replay | Recorded CPU inference synchronized to the clip. Settings stay in this browser and leave the recorded results fixed.', privacy:'The entire clip has been pixelated and muted. Detection boxes come from the original recording run.', error:'The public replay data could not be loaded.', model:'Evaluation on 213 held-out images'},
-  ko: {scope:'공개 리플레이 | 저장된 CPU 추론을 영상과 동기화합니다. 설정은 이 브라우저에 저장되며 기록된 판정은 그대로 유지됩니다.', privacy:'영상 전체를 모자이크 처리하고 음성을 제거했습니다. 검출 박스는 원본 영상의 추론 기록을 사용합니다.', error:'공개 리플레이 데이터를 읽을 수 없습니다.', model:'홀드아웃 이미지 213장 평가 결과'},
+  ja: {scope:'公開リプレイ | 記録済みの CPU 推論を動画と同期して表示します。設定はこのブラウザーに保存され、記録済み判定は変わりません。', privacy:'元の解像度を維持し、顔やヘルメットの識別部分をぼかしています。音声は削除済みです。検出枠は元映像の記録値です。', error:'公開リプレイのデータを読み込めませんでした。', model:'保持データ 213 枚で評価した結果'},
+  en: {scope:'Public replay | Recorded CPU inference synchronized to the clip. Settings stay in this browser and leave the recorded results fixed.', privacy:'Faces and identifying helmet markings are blurred at the original video resolution. Audio was removed. Detection boxes come from the original recording run.', error:'The public replay data could not be loaded.', model:'Evaluation on 213 held-out images'},
+  ko: {scope:'공개 리플레이 | 저장된 CPU 추론을 영상과 동기화합니다. 설정은 이 브라우저에 저장되며 기록된 판정은 그대로 유지됩니다.', privacy:'원본 해상도를 유지하고 얼굴과 헬멧의 식별 표식만 흐리게 처리했습니다. 음성은 제거했습니다. 검출 박스는 원본 영상의 추론 기록을 사용합니다.', error:'공개 리플레이 데이터를 읽을 수 없습니다.', model:'홀드아웃 이미지 213장 평가 결과'},
 }
 const percentage = (value: number) => `${count(value * 100, 2)} %`
 

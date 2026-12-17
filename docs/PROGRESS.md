@@ -65,3 +65,11 @@ Deployed Worker version `7957a85c-b48d-4109-aa63-2082a1a077ce`. Wrangler's local
 Configured `origin` for the supplied GitHub address. The authenticated repository lookup returned 404. The personal account credential includes repository and workflow scopes. Repository creation and push await the requested approval.
 
 Reproduction commands are `.venv/bin/python scripts/evaluate_model.py --split test --output-dir .cache/portfolio-evaluation`, `bash scripts/build_worker_replay.sh`, and the public Playwright command in [WORKER_REPLAY.md](WORKER_REPLAY.md).
+
+## Public replay quality update · 2026-12-17
+
+Reviewed the DVIDS asset's Public Domain label, commercial use notice, and privacy and non-endorsement conditions. Replaced full-frame pixelation with source-pinned keyframes that obscure the two workers' faces and identifying helmet details. Restored the source's 1920×1080 raster and 60000/1001 frame rate. The new silent WebM is 19,469,766 bytes. Its 1,464 frames preserve the timeline at WebM's millisecond precision. The maximum annotated area is 5.1% of a frame. Six sampled frames measured 36.52–39.13 dB luma PSNR outside the masked areas. All published fields in the 244 inference frames matched the existing C++ trace, and checkpoint and model hashes verified. No inference rerun or training was needed for this display-only derivative.
+
+The replay and normal Vite builds, native CTest 1/1, and Wrangler local Chromium 2/2 passed. Added a browser check for the decoded 1080p raster and a seek test that compares drawn boxes, tracking IDs, and confidence labels against the recorded frame. Reproduce with `bash scripts/build_worker_replay.sh` and the public Playwright command in [WORKER_REPLAY.md](WORKER_REPLAY.md).
+
+Redeployed the existing Worker as version `5dd60869-1ae1-45ad-8693-b0faaa8e3d1a`. Both external Chromium tests passed in 18.0 seconds. Inspected public playback at 2.045 and 20.545 seconds, and verified that the WebM downloaded over HTTPS matched the locally reviewed asset byte for byte. [Public demo](https://sentriva-edge-ai-replay.siano-builds.workers.dev)

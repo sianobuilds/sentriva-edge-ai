@@ -9,10 +9,12 @@ from imageio_ffmpeg import get_ffmpeg_exe
 
 from download_datasets import sha256
 from download_demo import PAGE, SHA
+from replay_redaction import render
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO = ROOT / "demo/videos"
 DESTINATION = ROOT / "deployment/cloudflare/site/replay"
+ANNOTATIONS = ROOT / "deployment/cloudflare/logistics-redactions.json"
 TRACK_KEYS = ("track_id", "class_id", "class_name", "bbox", "image_position", "trail", "confidence",
               "stability", "tracking_status")
 
@@ -38,14 +40,13 @@ def stage():
     clip = DESTINATION / "clip.webm"
     candidate = DESTINATION / "clip.tmp.webm"
     ffmpeg = get_ffmpeg_exe()
-    subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(source), "-map", "0:v:0", "-an",
-                    "-map_metadata", "-1", "-map_chapters", "-1", "-vf",
-                    "scale=64:36:flags=area,scale=960:540:flags=neighbor,setsar=1",
-                    "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "33", "-cpu-used", "5", "-row-mt", "1",
-                    "-threads", "4", "-fps_mode", "passthrough", str(candidate)], check=True)
-    if candidate.stat().st_size > 25 * 1024 * 1024:
-        raise SystemExit("Redacted WebM exceeds the Workers asset limit")
-    candidate.replace(clip)
+    try:
+        width, height, rate, count = render(ffmpeg, source, candidate, ANNOTATIONS, SHA, frames)
+        if candidate.stat().st_size > 25 * 1024 * 1024:
+            raise SystemExit("Redacted WebM exceeds the Workers asset limit")
+        candidate.replace(clip)
+    finally:
+        candidate.unlink(missing_ok=True)
     subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(clip), "-frames:v", "1",
                     str(DESTINATION / "poster.jpg")], check=True)
     (DESTINATION / "tracks.json").write_text(json.dumps({"model": meta["version"], "frames": frames}, separators=(",", ":")))
@@ -55,7 +56,8 @@ def stage():
     for model in ("fp32", "int8"):
         shutil.copyfile(reports / f"benchmarks/release/benchmark_{model}.json", DESTINATION / f"benchmark-{model}.json")
     shutil.copyfile(ROOT / "deployment/cloudflare/replay-headers", DESTINATION.parent / "_headers")
-    print(f"Workers replay includes {len(frames)} recorded frames and a {clip.stat().st_size:,}-byte redacted WebM")
+    print(f"Workers replay includes {len(frames)} inference frames and a {clip.stat().st_size:,}-byte redacted WebM "
+          f"({width}x{height}, {count} frames at {rate} FPS)")
 
 
 if __name__ == "__main__":

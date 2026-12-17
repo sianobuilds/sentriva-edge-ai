@@ -1,13 +1,38 @@
 import { expect, test } from '@playwright/test'
 
+type RecordedTrack = {class_name:string; track_id:number; confidence:number; bbox:[number,number,number,number]}
+type RecordedFrame = {timestamp:number; width:number; height:number; tracks:RecordedTrack[]}
+
 test('public replay serves real tracks, playable media, and working overlay controls', async ({page, request}) => {
-  const bytes = await request.get('/replay/clip.webm')
-  expect(bytes.ok()).toBe(true)
-  expect((await bytes.body()).subarray(0,4).toString('hex')).toEqual('1a45dfa3')
-  const tracks = await (await request.get('/replay/tracks.json')).json()
+  const media = await request.head('/replay/clip.webm')
+  expect(media.ok()).toBe(true)
+  expect(media.headers()['content-type']).toContain('video/webm')
+  const tracks: {frames:RecordedFrame[]} = await (await request.get('/replay/tracks.json')).json()
   expect(tracks.frames).toHaveLength(244)
-  expect(new Set(tracks.frames.flatMap((item: {tracks:{class_name:string}[]}) => item.tracks.map(track => track.class_name))))
+  expect(new Set(tracks.frames.flatMap(item => item.tracks.map(track => track.class_name))))
     .toEqual(new Set(['Person','Forklift']))
+  await page.addInitScript(() => {
+    const context = CanvasRenderingContext2D.prototype
+    const {clearRect, strokeRect, fillText} = context
+    context.clearRect = function(...args) {
+      if (this.canvas.dataset.testid === 'overlay-canvas') {
+        this.canvas.dataset.labels = '[]'; this.canvas.dataset.boxes = '[]'
+      }
+      clearRect.apply(this,args)
+    }
+    context.strokeRect = function(...args) {
+      if (this.canvas.dataset.testid === 'overlay-canvas') {
+        this.canvas.dataset.boxes = JSON.stringify([...JSON.parse(this.canvas.dataset.boxes || '[]'), args])
+      }
+      strokeRect.apply(this,args)
+    }
+    context.fillText = function(...args) {
+      if (this.canvas.dataset.testid === 'overlay-canvas') {
+        this.canvas.dataset.labels = JSON.stringify([...JSON.parse(this.canvas.dataset.labels || '[]'), args[0]])
+      }
+      fillText.apply(this,args)
+    }
+  })
   const apiRequests: string[] = []
   page.on('request', req => {if (/^\/(api|ws)\//.test(new URL(req.url()).pathname)) apiRequests.push(req.url())})
   await page.goto('/')
@@ -15,8 +40,26 @@ test('public replay serves real tracks, playable media, and working overlay cont
   await page.getByRole('button',{name:'再生',exact:true}).click()
   const video = page.getByTestId('video-stage').locator('video')
   await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(.4)
+  expect(await video.evaluate(element => [(element as HTMLVideoElement).videoWidth,(element as HTMLVideoElement).videoHeight])).toEqual([1920,1080])
   await page.getByRole('button',{name:'一時停止',exact:true}).click()
   const canvas = page.getByTestId('overlay-canvas')
+  const frame = tracks.frames.find(item => item.timestamp > 2 && item.tracks.length >= 2)!
+  const target = frame.timestamp + .04
+  await video.evaluate((element, at) => {(element as HTMLVideoElement).currentTime = at}, target)
+  await expect.poll(() => video.evaluate((element, at) => Math.abs((element as HTMLVideoElement).currentTime - at), target)).toBeLessThan(.02)
+  await expect.poll(async () => JSON.parse((await canvas.getAttribute('data-labels')) || '[]')).toEqual(
+    frame.tracks.map(track => `${track.class_name} #${track.track_id} ${Math.round(track.confidence * 100)}%`))
+  await expect.poll(() => canvas.evaluate((element, recorded) => {
+    const bounds = element.getBoundingClientRect()
+    const width = Math.min(bounds.width, bounds.height * recorded.width / recorded.height)
+    const height = width * recorded.height / recorded.width
+    const actual: number[][] = JSON.parse((element as HTMLCanvasElement).dataset.boxes || '[]')
+    return actual.length === recorded.tracks.length && recorded.tracks.every((track, i) => {
+      const [x,y,w,h] = track.bbox
+      const projected = [(bounds.width - width) / 2 + x * width, (bounds.height - height) / 2 + y * height, w * width, h * height]
+      return actual[i].every((value, coordinate) => Math.abs(value - projected[coordinate]) < 1)
+    })
+  }, frame)).toBe(true)
   const ink = () => canvas.evaluate(element => {
     const surface = element as HTMLCanvasElement
     const pixels = surface.getContext('2d')!.getImageData(0,0,surface.width,surface.height).data
