@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { Camera, Crosshair } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CalibrationPoint, Frame, Point, SpeedLine, Status, VideoSource, Zone } from '../types'
@@ -11,19 +11,21 @@ interface Edit {points: Point[]; onPoint: (point: Point, index?: number) => void
 interface Props {
   frame: Frame | null; status: Status; source?: VideoSource; zones?: Zone[]; lines?: SpeedLine[]; calibration?: CalibrationPoint[]
   overlays?: Overlay; selectedPair?: string; edit?: Edit; compact?: boolean; imageUrl?: string
+  browserReplay?: {video: RefObject<HTMLVideoElement>; onPlayback: (playing: boolean) => void}
 }
 
 export function VideoStage({frame, status, source, zones = [], lines = [], calibration = [], overlays = defaultOverlay,
-                            selectedPair, edit, compact, imageUrl}: Props) {
+                            selectedPair, edit, compact, imageUrl, browserReplay}: Props) {
   const {t} = useTranslation()
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const video = useRef<HTMLVideoElement>(null)
+  const internalVideo = useRef<HTMLVideoElement>(null)
+  const video = browserReplay?.video || internalVideo
   const [viewport, setViewport] = useState({width: 0, height: 0})
   const [aspect, setAspect] = useState(16 / 9)
   const activeDrag = useRef<number>()
   const replay = frame?.mode === 'RECORDED INFERENCE REPLAY'
-  const poster = source?.id === 'logistics' && source.available ? '/api/videos/logistics/poster' : undefined
+  const poster = browserReplay ? imageUrl : source?.id === 'logistics' && source.available ? '/api/videos/logistics/poster' : undefined
   const feed = imageUrl || (frame?.jpeg ? `data:image/jpeg;base64,${frame.jpeg}` : poster)
   const ratio = frame && frame.height ? frame.width / frame.height : aspect
   const width = Math.min(viewport.width, viewport.height * ratio)
@@ -40,12 +42,12 @@ export function VideoStage({frame, status, source, zones = [], lines = [], calib
     return () => observer.disconnect()
   }, [])
   useEffect(() => {
-    if (!replay || !video.current || !frame) return
+    if (browserReplay || !replay || !video.current || !frame) return
     const element = video.current
     if (element.readyState && Math.abs(element.currentTime - frame.timestamp) > .25) element.currentTime = frame.timestamp
     if (status.state === 'running' && element.paused) void element.play().catch(() => {})
     if (status.state !== 'running' && !element.paused) element.pause()
-  }, [replay, frame, status.state])
+  }, [replay, frame, status.state, browserReplay, video])
   useEffect(() => {
     const surface = canvas.current
     if (!surface || width <= 0 || height <= 0) return
@@ -133,7 +135,10 @@ export function VideoStage({frame, status, source, zones = [], lines = [], calib
   }
   return <div ref={wrap} className={`video-stage ${compact ? 'video-compact' : ''} ${frame?.pairs.some(item => item.risk === 'CRITICAL') ? 'video-critical' : ''}`} data-testid="video-stage">
     {replay && source?.url ? <video ref={video} src={source.replay_url || source.url} poster={poster} muted playsInline preload="auto"
+      onPlay={() => browserReplay?.onPlayback(true)} onPause={() => browserReplay?.onPlayback(false)}
+      onEnded={() => browserReplay?.onPlayback(false)}
       onLoadedMetadata={event => {
+        if (browserReplay) return
         event.currentTarget.currentTime = frame?.timestamp || 0
         if (status.state === 'running') void event.currentTarget.play().catch(() => {})
       }} /> :

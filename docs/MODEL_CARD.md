@@ -19,6 +19,8 @@ Intel macOS CPU trained on 320 distinct training images with 100 validation imag
 | Validation AP50 | 71.13% | 69.91% |
 | Validation mAP50–95 | 40.36% | 39.71% |
 
+The portfolio report lists Person and Forklift precision, recall, AP50 and AP50–95 separately for both models from a repeat run of the 213-image holdout evaluation. [Class-by-class evaluation](PORTFOLIO_TECHNICAL_REPORT.md#모델-평가)
+
 Static signed 8-bit QDQ used 64 training images. Three convolution nodes whose bias could overflow INT32 were left float. CPU profiling observed 53 QLinearConv, 45 Conv and one QLinearSoftmax. The deployed graph uses mixed precision and the NPU conversion is pending. The checker validates both models and the FP32 graph passed PyTorch-to-ORT numerical agreement. See [quantization report](../reports/quantization/quantization_report.json).
 
 The validation and test population combines source styles and some generated images. Detection quality in fixed high-angle warehouse cameras, low light, occlusion and distinct forklift types remains unvalidated. The 85–90% detection goal has no single defined metric and is not a demonstrated result. The PoC model is unsuitable for use as a certified safety device.

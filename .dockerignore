@@ -18,3 +18,4 @@ frontend/playwright-report
 screenshots
 deployment/cloudflare/node_modules
 deployment/cloudflare/.wrangler
+deployment/cloudflare/site

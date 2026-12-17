@@ -15,6 +15,7 @@ test-results/
 .wrangler/
 screenshots/*.png
 deployment/demo-bundle/
+deployment/cloudflare/site/
 data/
 /runtime/
 demo/videos/*

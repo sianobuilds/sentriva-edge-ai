@@ -17,7 +17,7 @@ bash scripts/build_linux.sh linux/amd64 local sentriva-edge-ai:local
 bash scripts/smoke_linux.sh sentriva-edge-ai:local
 ```
 
-The build script accepts `linux/arm64` for the local target and selects the appropriate ONNX Runtime distribution. `.github/workflows/linux.yml` configures an amd64 build and native overspeed smoke test on GitHub Actions. This Mac has no Docker CLI or daemon. Linux execution and both image architectures remain to be tested. No public URL has been created.
+The build script accepts `linux/arm64` for the local target and selects the appropriate ONNX Runtime distribution. `.github/workflows/linux.yml` configures an amd64 build and native overspeed smoke test on GitHub Actions. This Mac has no Docker CLI or daemon. Linux execution and both image architectures remain to be tested. The deployed public replay uses the separate [Workers Free profile](WORKER_REPLAY.md).
 
 ## Public Linux with persistent storage
 

@@ -33,7 +33,8 @@ Playwright는 기본 포트 8766에서 임시 SQLite와 벤치마크 출력 경�
 
 - [프로젝트 요구사항](PROJECT_SPEC.md), [진행 상태](docs/PROGRESS.md), [실행 및 시험 결과](docs/TEST_REPORT.md)
 - [기능별 검수](docs/RELEASE_CHECKLIST.md), [일본어 화면 캡처](screenshots/README.md)
+- [포트폴리오 기술 보고서](docs/PORTFOLIO_TECHNICAL_REPORT.md), [공개 리플레이](https://sentriva-edge-ai-replay.siano-builds.workers.dev), [공개판 배포 및 영상 출처](docs/WORKER_REPLAY.md)
 - [구조](docs/ARCHITECTURE.md), [모델 카드](docs/MODEL_CARD.md), [데이터셋 카드](docs/DATASET_CARD.md)
 - [배포](docs/DEPLOYMENT.md), [제조사 SDK](docs/SDK_INTEGRATION.md), [한국어 매뉴얼](docs/USER_MANUAL_KO.md), [日本語マニュアル](docs/USER_MANUAL_JA.md)
 
-외부 배포용 Linux Docker/Compose와 TLS 역방향 프록시 구성을 포함한다. 현재 공개 URL은 없다. 실제 현장에서는 별도 장비 검증과 안전성 평가가 필요하다.
+외부 배포용 Linux Docker/Compose와 TLS 역방향 프록시 구성을 포함한다. Cloudflare 공개판은 기록된 CPU 추론을 브라우저에서 재생한다. 실제 현장에서는 별도 장비 검증과 안전성 평가가 필요하다.

@@ -5,16 +5,7 @@ import {
   Activity, AudioLines, BarChart3, Camera, Cpu, Crosshair, Gauge, Globe2, History,
   Radio, Radar, ShieldCheck, SlidersHorizontal
 } from 'lucide-react'
-import '@fontsource/inter/latin-400.css'
-import '@fontsource/inter/latin-500.css'
-import '@fontsource/inter/latin-600.css'
-import '@fontsource/inter/latin-700.css'
-import '@fontsource/noto-sans-jp/400.css'
-import '@fontsource/noto-sans-jp/600.css'
-import '@fontsource/noto-sans-kr/400.css'
-import '@fontsource/noto-sans-kr/600.css'
-import './locales'
-import './style.css'
+import './portalStyle'
 import { useRuntime } from './hooks/runtime'
 import { Monitor } from './pages/Monitor'
 import { Speed, Zones } from './pages/Editors'

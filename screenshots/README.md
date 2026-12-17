@@ -2,6 +2,8 @@
 
 Chromium captured these screens in Japanese at 1440 × 900. The live-monitoring frame comes from native FP32 inference on the credited DVIDS sample. The collision, event detail, and exhibition captures show the deterministic test mode. The PNGs are local deliverables and are excluded from Git because some frames show people.
 
+The [public Workers replay](https://sentriva-edge-ai-replay.siano-builds.workers.dev) uses the separate redacted three-tab profile. These captures document the nine-tab local portal.
+
 | Screen | File |
 |---|---|
 | ライブモニタリング | [01-live-monitoring.png](01-live-monitoring.png) |
