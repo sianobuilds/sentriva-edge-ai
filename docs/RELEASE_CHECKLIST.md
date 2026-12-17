@@ -25,3 +25,9 @@ The browser captures are indexed in [screenshots/README.md](../screenshots/READM
 - Public release includes source-attributed recorded detections, aggregate metrics and synthetic analysis. Redistribution clearance for the derived ONNX weights remains pending. The Cloudflare preview uses ephemeral state. A persistent Linux volume is the prepared option for retaining events and settings across service or host restarts.
 - Linux/amd64 and Linux/arm64 builds, container timing, and the external network test remain open. This checkout has no Docker runtime or authorized provider endpoint. The SDK, NPU converter, and physical camera tests require vendor materials and hardware.
 - SENTRIVA is a PoC. On-site hardware, calibrated geometry, real timestamp integrity and safety performance require independent validation before operational use.
+
+## Public analytics replay · 2026-12-18
+
+The earlier §30 status above describes the Linux container track. The existing Free static Worker has since been deployed and verified separately over public HTTPS. Its 9-tab browser reference uses immutable existing FP32/INT8 inference records and six native C++ synthetic fixtures. Browser recalculation was matched with the native C++ results on those same frame inputs. The public screenshots and updated deployment scope are in [screenshots/README.md](../screenshots/README.md) and [WORKER_REPLAY.md](WORKER_REPLAY.md). Local CTest passed 1/1, integration 17/17, browser parity covered 7 input sequences, and local and external Chromium each passed 5/5. The Worker version is `682cc9a3-9fc7-4cff-bb0a-55dfba128751`.
+
+The static replay still does not execute the Linux container or expose SQLite/WebSockets. No live inference, physical camera, ARM, vendor SDK, or NPU result is claimed. Those items and Linux container execution remain pending.
