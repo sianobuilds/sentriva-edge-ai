@@ -1,0 +1,16 @@
+name: Linux container
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: bash scripts/build_linux.sh linux/amd64 local sentriva-edge-ai:ci
+      - run: bash scripts/smoke_linux.sh sentriva-edge-ai:ci

@@ -1,0 +1,28 @@
+{
+  "dataset": "722f3f79ca936afc",
+  "device": "cpu",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit",
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 5.1821949392601825,
+      "validation_loss": 5.015134905994852,
+      "seconds": 301.748636661,
+      "learning_rate": 0.0003
+    }
+  ],
+  "training_images": 4002,
+  "validation_images": 1109,
+  "batch": 12,
+  "seed": 3407,
+  "cuda": false,
+  "mps": false,
+  "quick": false,
+  "requested_epochs": 1,
+  "frozen_backbone": true,
+  "initialized_from": "models/checkpoints/best.pth",
+  "logical_cpus": 16,
+  "architecture": "x86_64",
+  "ram_bytes": 34359738368,
+  "available_disk_bytes": 62310653952
+}

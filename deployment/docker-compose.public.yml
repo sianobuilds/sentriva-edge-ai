@@ -1,0 +1,47 @@
+services:
+  sentriva:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+      target: cloudflare
+    restart: unless-stopped
+    init: true
+    command: ["python", "-m", "uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--ws", "websockets", "--workers", "1", "--no-access-log", "--forwarded-allow-ips", "*"]
+    environment:
+      SENTRIVA_PUBLIC: "1"
+      SENTRIVA_ORIGIN: https://${SENTRIVA_DOMAIN:?Set a DNS name}
+      SENTRIVA_SESSION_SECRET: ${SENTRIVA_SESSION_SECRET:?Set a secret with at least 32 characters}
+      SENTRIVA_ADMIN_TOKEN: ${SENTRIVA_ADMIN_TOKEN:-}
+    volumes:
+      - state:/var/lib/sentriva
+    networks:
+      - appnet
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+  proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on:
+      sentriva:
+        condition: service_healthy
+    ports: ["80:80", "443:443"]
+    environment:
+      SENTRIVA_DOMAIN: ${SENTRIVA_DOMAIN:?Set a DNS name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - proxy_config:/config
+    networks:
+      - appnet
+      - internet
+networks:
+  appnet:
+    internal: true
+  internet: {}
+volumes:
+  state:
+  tls:
+  proxy_config:

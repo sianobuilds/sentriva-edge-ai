@@ -1,0 +1,18 @@
+{
+  "architecture": "SSDLite MobileNetV3 Large",
+  "classes": [
+    "Person",
+    "Forklift"
+  ],
+  "input": [
+    320,
+    320
+  ],
+  "parameters": 2220380,
+  "dataset": "722f3f79ca936afc",
+  "epoch": 1,
+  "training_status": "TRAINED",
+  "public_artifact_cleared": false,
+  "fp32": "models/fp32/sentriva-expanded-e1.onnx",
+  "checkpoint": "models/checkpoints/expanded/best.pth"
+}

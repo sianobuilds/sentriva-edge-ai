@@ -1,0 +1,9 @@
+[
+  {"id":"normal","name":"正常運転","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"collision","name":"接近・衝突リスク","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"pedestrian","name":"歩行者エリア侵入","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"forklift","name":"フォークリフトエリア侵入","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"loading","name":"荷役エリアでの混在","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"overspeed","name":"フォークリフト速度超過","type":"SYNTHETIC SCENARIO TEST"},
+  {"id":"miniature","name":"ミニチュアの軌跡試験","type":"SYNTHETIC SCENARIO TEST"}
+]

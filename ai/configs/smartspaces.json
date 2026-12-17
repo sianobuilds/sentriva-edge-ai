@@ -1,0 +1,11 @@
+{
+  "id": "nvidia-smartspaces-2026",
+  "revision": "d38193be60906679124732a4be9a6516821e2bed",
+  "source": "https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "scenes": ["Warehouse_008", "Warehouse_009", "Warehouse_010", "Warehouse_011", "Warehouse_012", "Warehouse_013"],
+  "camera_limit_per_scene": 4,
+  "frame_stride": 30,
+  "frame_limit_per_camera": 200
+}

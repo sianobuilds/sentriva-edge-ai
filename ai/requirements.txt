@@ -1,0 +1,10 @@
+torch==2.2.2
+torchvision==0.17.2
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+onnx==1.16.2
+onnxruntime==1.18.1
+psutil==6.1.1
+matplotlib==3.9.4
+imageio-ffmpeg==0.6.0
+albumentations==1.4.24

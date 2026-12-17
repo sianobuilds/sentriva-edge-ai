@@ -1,0 +1,12 @@
+{
+  "name": "sentriva-cloudflare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "wrangler deploy --dry-run --outdir ../../.cache/cloudflare-dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.175.0"
+  }
+}

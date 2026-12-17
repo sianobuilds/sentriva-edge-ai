@@ -1,0 +1,14 @@
+{
+  "architecture": "SSDLite MobileNetV3 Large",
+  "input": 320,
+  "seed": 3407,
+  "quick_epochs": 8,
+  "epochs": 30,
+  "maximum_epochs": 100,
+  "patience": 8,
+  "learning_rate": 0.001,
+  "pretrained_url": "https://download.pytorch.org/models/ssdlite320_mobilenet_v3_large_coco-a79551df.pth",
+  "pretrained_sha256": "a79551df90c79834bcd3bb3845ef9d966b5449a3a9b2833ae8404778ca5d65d2",
+  "pretrained_reference": "https://docs.pytorch.org/vision/master/models.html",
+  "training_scope": "Local CPU PoC; distribution clearance for the pretrained checkpoint is tracked separately"
+}

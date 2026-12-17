@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sentriva-edge-ai",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "SentrivaContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "replay": {
+          // Dry-run reference. Use the authenticated account and built image digest for rollout.
+          "image": "registry.cloudflare.com/00000000000000000000000000000000/sentriva-replay@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {"name": "SENTRIVA", "class_name": "SentrivaContainer"}
+    ]
+  },
+  "exports": {
+    "SentrivaContainer": {"type": "durable-object", "storage": "sqlite"}
+  }
+}

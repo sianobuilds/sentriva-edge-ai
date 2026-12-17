@@ -1,0 +1,56 @@
+[
+  {
+    "id": "traore-forklift-v1",
+    "version": "2c0f4e8e9085f3079b80137e780aab0e54936cfc",
+    "format": "coco",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "evidence": "https://huggingface.co/datasets/keremberke/forklift-object-detection/blob/2c0f4e8e9085f3079b80137e780aab0e54936cfc/README.dataset.txt",
+    "source": "https://universe.roboflow.com/mohamed-traore-2ekkp/forklift-dsitv/dataset/1",
+    "creator": "Mohamed Traore; source images images.cv; mirrored by Kerem Berke",
+    "redistribution": "Attribution and indication of modifications required under the published export terms",
+    "archives": {
+      "train.zip": "https://huggingface.co/datasets/keremberke/forklift-object-detection/resolve/2c0f4e8e9085f3079b80137e780aab0e54936cfc/data/train.zip",
+      "valid.zip": "https://huggingface.co/datasets/keremberke/forklift-object-detection/resolve/2c0f4e8e9085f3079b80137e780aab0e54936cfc/data/valid.zip",
+      "test.zip": "https://huggingface.co/datasets/keremberke/forklift-object-detection/resolve/2c0f4e8e9085f3079b80137e780aab0e54936cfc/data/test.zip"
+    },
+    "archive_sha256": {
+      "train.zip": "bf5c3364b39160d4d212a454b9a7689f8b89e81eab3ea3da50031c4e7bf92fe0",
+      "valid.zip": "0f8013a437dc85e8f218b252ce8cffa32b2724c8021cf6b983febd3a9145d53f",
+      "test.zip": "9baace711b989e84c731fa3b3e2b45f8a636880d475c2c2d6b91b8cdff803cbe"
+    }
+  },
+  {
+    "id": "construction-ppe-2026",
+    "version": "2026-11",
+    "format": "yolo",
+    "class_map": {
+      "5": 0,
+      "10": 1
+    },
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "evidence": "https://docs.ultralytics.com/datasets/detect/construction-ppe",
+    "source": "https://github.com/ultralytics/ultralytics/blob/main/docs/en/datasets/detect/construction-ppe.md",
+    "creator": "Ultralytics Construction-PPE Dataset, Ultralytics team, November 2026",
+    "redistribution": "Attribution and indication of modifications required",
+    "archives": {
+      "construction-ppe.zip": "https://github.com/ultralytics/assets/releases/download/v0.0.0/construction-ppe.zip"
+    },
+    "archive_sha256": {
+      "construction-ppe.zip": "e5817aa9c73f33e525d76ca6bc6af4e4eac9dcea9bcfef1cfd1a71c09fbc1232"
+    }
+  },
+  {
+    "id": "nvidia-smartspaces-2026",
+    "version": "d38193be60906679124732a4be9a6516821e2bed",
+    "format": "coco",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "evidence": "https://www.aicitychallenge.org/2026-track1/",
+    "source": "https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces",
+    "creator": "NVIDIA Physical AI Smart Spaces, MTMC Tracking 2026",
+    "redistribution": "Attribution and indication of modifications required; sourced scenes are synthetic",
+    "archives": {}
+  }
+]

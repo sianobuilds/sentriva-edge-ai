@@ -1,0 +1,85 @@
+{
+  "dataset": "9e09e187934e4f37",
+  "device": "cpu",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit",
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 5.101859891414643,
+      "validation_loss": 3.763984432220459,
+      "seconds": 54.849265718,
+      "learning_rate": 0.001
+    },
+    {
+      "epoch": 2,
+      "train_loss": 3.9634010910987856,
+      "validation_loss": 3.7682161140441894,
+      "seconds": 65.18819115000001,
+      "learning_rate": 0.000976751845240198
+    },
+    {
+      "epoch": 3,
+      "train_loss": 3.527062690258026,
+      "validation_loss": 3.3730276298522948,
+      "seconds": 60.09604730999999,
+      "learning_rate": 0.0009092830723281001
+    },
+    {
+      "epoch": 4,
+      "train_loss": 3.284783297777176,
+      "validation_loss": 3.083971996307373,
+      "seconds": 58.40950557300002,
+      "learning_rate": 0.0008041979948389249
+    },
+    {
+      "epoch": 5,
+      "train_loss": 2.9148542106151583,
+      "validation_loss": 3.086966953277588,
+      "seconds": 59.00288733899998,
+      "learning_rate": 0.0006717830723281
+    },
+    {
+      "epoch": 6,
+      "train_loss": 2.551228791475296,
+      "validation_loss": 2.9232812213897703,
+      "seconds": 72.00275387599999,
+      "learning_rate": 0.000525
+    },
+    {
+      "epoch": 7,
+      "train_loss": 2.2825397670269014,
+      "validation_loss": 2.7423109340667726,
+      "seconds": 67.63817272299997,
+      "learning_rate": 0.0003782169276719
+    },
+    {
+      "epoch": 8,
+      "train_loss": 2.0584831535816193,
+      "validation_loss": 2.6401989364624026,
+      "seconds": 72.63732864500003,
+      "learning_rate": 0.0002458020051610753
+    },
+    {
+      "epoch": 9,
+      "train_loss": 1.8807890862226486,
+      "validation_loss": 2.605312328338623,
+      "seconds": 74.28614444799996,
+      "learning_rate": 0.0001407169276719
+    },
+    {
+      "epoch": 10,
+      "train_loss": 1.7472303330898284,
+      "validation_loss": 2.537583103179932,
+      "seconds": 73.64360666799996,
+      "learning_rate": 7.324815475980207e-05
+    }
+  ],
+  "training_images": 320,
+  "validation_images": 100,
+  "batch": 8,
+  "seed": 3407,
+  "cuda": false,
+  "mps": false,
+  "logical_cpus": 16,
+  "available_disk_bytes": 69056937984
+}

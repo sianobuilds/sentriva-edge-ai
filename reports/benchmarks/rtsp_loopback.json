@@ -1,0 +1,29 @@
+{
+  "analyzed_frames": 35,
+  "detections": {
+    "Forklift": 34,
+    "Person": 24
+  },
+  "timestamp_sources": [
+    "VIDEO_PTS"
+  ],
+  "scope": "Native RTSP/TCP loopback, DVIDS sample via MediaMTX v1.22.1",
+  "resized_15_fps": {
+    "analyzed_frames": 35,
+    "detections": {
+      "Forklift": 35,
+      "Person": 33
+    },
+    "video_fps": 15,
+    "resolution": [
+      960,
+      540
+    ],
+    "timestamp_sources": [
+      "VIDEO_PTS"
+    ],
+    "upstream_drop_warning": false,
+    "decoder_reported_errors": false
+  },
+  "original_59_94_fps_upstream_drop_warning": true
+}

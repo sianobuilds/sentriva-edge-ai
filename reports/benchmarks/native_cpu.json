@@ -1,0 +1,63 @@
+{
+  "os": "macOS-26.7.3-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "runs": [
+    {
+      "model": "fp32",
+      "peak_sampled_rss_bytes": 192872448,
+      "sampled_interval_seconds": 0.025,
+      "elapsed_seconds": 16.498710229,
+      "frames": 244,
+      "wall_processing_fps": 14.789034816255999,
+      "end_to_end_detection_mean_ms": 10.961289282786884,
+      "frame_detections": {
+        "Person": 139,
+        "Forklift": 204
+      },
+      "tracks": {
+        "Person": 4,
+        "Forklift": 7
+      },
+      "fps": 59.94005994005994,
+      "source_resolution": [
+        1920,
+        1080
+      ],
+      "last": 24.3243,
+      "skipped": 1220,
+      "timestamp_source": "VIDEO_PTS",
+      "thread_count": 2,
+      "output_scope": "Native FFmpeg decode + ORT + tracker and rules; JPEG disabled"
+    },
+    {
+      "model": "int8",
+      "peak_sampled_rss_bytes": 211681280,
+      "sampled_interval_seconds": 0.025,
+      "elapsed_seconds": 21.892648313000002,
+      "frames": 244,
+      "wall_processing_fps": 11.145293913807182,
+      "end_to_end_detection_mean_ms": 28.455260598360656,
+      "frame_detections": {
+        "Person": 133,
+        "Forklift": 203
+      },
+      "tracks": {
+        "Person": 5,
+        "Forklift": 5
+      },
+      "fps": 59.94005994005994,
+      "source_resolution": [
+        1920,
+        1080
+      ],
+      "last": 24.3243,
+      "skipped": 1220,
+      "timestamp_source": "VIDEO_PTS",
+      "thread_count": 2,
+      "output_scope": "Native FFmpeg decode + ORT + tracker and rules; JPEG disabled"
+    }
+  ],
+  "reference_shared_libraries_and_both_models_bytes": 60071459,
+  "storage_scope": "All locally installed OpenCV, FFmpeg and ORT dylibs, executable and both models; excludes debug symbols and web stack",
+  "disk_free_bytes": 64882167808
+}

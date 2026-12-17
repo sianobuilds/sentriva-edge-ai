@@ -1,0 +1,25 @@
+services:
+  sentriva:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${SENTRIVA_PORT:-8765}:8000"
+    environment:
+      SENTRIVA_ADMIN_TOKEN: ${SENTRIVA_ADMIN_TOKEN:-}
+      SENTRIVA_RTSP_URL: ${SENTRIVA_RTSP_URL:-}
+      SENTRIVA_RTSP_HOST: ${SENTRIVA_RTSP_HOST:-}
+    volumes:
+      - state:/var/lib/sentriva
+      - ./demo/videos:/app/demo/videos:ro
+      - ./models:/app/models:ro
+      - ./reports:/app/reports
+      - ./data:/app/data:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  state:
