@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Radar } from 'lucide-react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -9,8 +9,9 @@ import type { Severity } from '../types'
 
 const scores: Record<Severity, number> = {NORMAL: 0, CAUTION: 1, WARNING: 2, CRITICAL: 3, UNKNOWN: -1}
 
-export function Collision({r}: {r: Runtime}) {
+export function Collision({r, settings}: {r: Runtime; settings?: ReactNode}) {
   const {t} = useTranslation()
+  const Stage = r.Stage || VideoStage
   const [selection, setSelection] = useState('')
   const [history, setHistory] = useState<{time: number; level: number; key: string}[]>([])
   const pairs = [...(r.frame?.pairs || [])].sort((a,b) => scores[b.risk] - scores[a.risk] || (a.ttc ?? 99) - (b.ttc ?? 99))
@@ -25,7 +26,7 @@ export function Collision({r}: {r: Runtime}) {
   return <div className="workbench">
     <div className="workbench-main">
       <Panel title={<><Radar size={16}/>{t('forecast')}</>} action={<span className="tag">{t(selected?.unit === 'm' ? 'mapped' : 'relative')}</span>}>
-        <VideoStage frame={r.frame} status={r.status} source={source} zones={r.config?.zones} lines={r.config?.lines}
+        <Stage frame={r.frame} status={r.status} source={source} zones={r.config?.zones} lines={r.config?.lines}
           selectedPair={selected && `${selected.person}:${selected.forklift}`}/>
       </Panel>
       <Panel title={t('riskTrend')}>
@@ -41,6 +42,7 @@ export function Collision({r}: {r: Runtime}) {
       </Panel>
     </div>
     <div className="sidebar">
+      {settings}
       <Panel title={t('pairs')}>
         {!pairs.length && <Empty>{t('noPairs')}</Empty>}
         {pairs.slice(0, 20).map(pair => <button key={`${pair.person}:${pair.forklift}`}
@@ -57,6 +59,7 @@ export function Collision({r}: {r: Runtime}) {
           <Metric label="TCPA" value={count(selected.cpa_time,2)} unit="s"/>
         </div>
         <span className="mono subtle">{t('relativeVelocity')} {selected.relative_velocity.map(value => count(value,2)).join(', ')} {selected.unit === 'm' ? 'm/s' : '/s'}</span>
+        {r.publicAnalytics && r.config && <span className="mono subtle">Safety envelope {count(selected.unit === 'm' ? r.config.collision.safe_distance : r.config.collision.relative_envelope,2)} {selected.unit === 'm' ? 'm' : t('relative')}</span>}
       </div></Panel>}
     </div>
   </div>

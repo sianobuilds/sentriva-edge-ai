@@ -14,6 +14,8 @@ function sourceFor(r: Runtime) {
 
 export function Zones({r}: {r: Runtime}) {
   const {t} = useTranslation()
+  const Stage = r.Stage || VideoStage
+  const request = r.request || api
   const existing = r.config?.zones || []
   const [draft, setDraft] = useState<Zone>()
   const [undo, setUndo] = useState<Zone[]>([])
@@ -31,11 +33,15 @@ export function Zones({r}: {r: Runtime}) {
     <Notice message={a.message} error={a.failed} />
     <div className="workbench">
       <Panel title={<><Crosshair size={17}/>{t('zones')}</>}>
-        <VideoStage frame={r.frame} status={r.status} source={sourceFor(r)} zones={existing.filter(zone => zone.id !== draft?.id)}
+        <Stage frame={r.frame} status={r.status} source={sourceFor(r)} zones={existing.filter(zone => zone.id !== draft?.id)}
           lines={r.config?.lines} edit={draft && {kind: 'polygon', points: draft.vertices, color: draft.color, onPoint: point}} />
         {draft && <p className="panel-note">{t('zoneHelp')}</p>}
       </Panel>
       <div className="sidebar">
+        {r.resetZones && <div className="button-row">
+          <button className="button secondary" onClick={() => {r.resetZones?.(false);setDraft(undefined);setUndo([])}}>{t('publicPresets')}</button>
+          <button className="button secondary" onClick={() => {r.resetZones?.(true);setDraft(undefined);setUndo([])}}>{t('reset')}</button>
+        </div>}
         <Panel title={t('zones')} action={<button className="icon-button" title={t('newZone')} aria-label={t('newZone')}
           onClick={() => choose({id: crypto.randomUUID(), name: '', type: 'PEDESTRIAN_ZONE', enabled: true, color: '#24B8D3', vertices: []})}><Plus size={19}/></button>}>
           {!existing.length && <Empty>{t('newZone')}</Empty>}
@@ -60,11 +66,11 @@ export function Zones({r}: {r: Runtime}) {
           <div className="button-row">
             <button className="button primary" disabled={a.busy || draft.vertices.length < 3 || !draft.name.trim()} onClick={() => void a.run(async () => {
               const wasSaved = existing.some(item => item.id === draft.id)
-              r.setConfig(await api<Config>(wasSaved ? `/api/zones/${draft.id}` : '/api/zones', json(wasSaved ? 'PUT' : 'POST', draft)))
+              r.setConfig(await request<Config>(wasSaved ? `/api/zones/${draft.id}` : '/api/zones', json(wasSaved ? 'PUT' : 'POST', draft)))
               setUndo([])
             }, t('saved'))}><Save size={15}/>{t('save')}</button>
             {existing.some(item => item.id === draft.id) && <button className="button danger" aria-label={t('delete')} onClick={() => void a.run(async () => {
-              r.setConfig(await api<Config>(`/api/zones/${draft.id}`, json('DELETE'))); setDraft(undefined)
+              r.setConfig(await request<Config>(`/api/zones/${draft.id}`, json('DELETE'))); setDraft(undefined)
             })}><Trash2 size={16}/></button>}
           </div>
         </div></Panel>}
@@ -78,6 +84,8 @@ const makeLine = (): SpeedLine => ({id: crypto.randomUUID(), name: 'A / B', a: [
 
 export function Speed({r}: {r: Runtime}) {
   const {t} = useTranslation()
+  const Stage = r.Stage || VideoStage
+  const request = r.request || api
   const [mode, setMode] = useState<'calibration' | 'lines'>('calibration')
   const [points, setPoints] = useState<CalibrationPoint[]>([])
   const [line, setLine] = useState<SpeedLine>()
@@ -115,7 +123,7 @@ export function Speed({r}: {r: Runtime}) {
           <button className={mode === 'calibration' ? 'chosen' : ''} onClick={() => setMode('calibration')}>{t('calibration')}</button>
           <button className={mode === 'lines' ? 'chosen' : ''} onClick={() => setMode('lines')}>{t('lines')}</button>
         </div>}>
-          <VideoStage frame={r.frame} status={r.status} source={sourceFor(r)} zones={r.config?.zones}
+          <Stage frame={r.frame} status={r.status} source={sourceFor(r)} zones={r.config?.zones}
             lines={r.config?.lines.filter(item => mode !== 'lines' || item.id !== line?.id)}
             edit={mode === 'calibration' ? {kind: 'points', points: points.map(item => item.image), color: '#63e0a2', onPoint: changePoint} :
               line && {kind: 'lines', points: [...line.a,...line.b], color:'#24B8D3', onPoint: changePoint}}/>
@@ -148,10 +156,10 @@ export function Speed({r}: {r: Runtime}) {
             {groundPreview.length > 0 && <div className="inline-result"><b>{t('groundPosition')}</b>
               {groundPreview.map(track => <span key={track.track_id}>#{track.track_id} · {track.ground_position?.map(v => count(v,2)).join(', ')}</span>)}</div>}
             <button className="button secondary" disabled={a.busy || points.length < 4} onClick={() =>
-              void a.run(async () => setFit(await api<Calibration>('/api/calibration/validate', json('POST', {points}))))}>{t('validate')}</button>
+              void a.run(async () => setFit(await request<Calibration>('/api/calibration/validate', json('POST', {points}))))}>{t('validate')}</button>
             <div className="button-row">
               <button className="button primary" disabled={a.busy || (points.length > 0 && points.length < 4)}
-                onClick={() => void a.run(async () => r.setConfig(await api<Config>('/api/calibration', json('POST', {points}))), t('saved'))}><Save size={15}/>{t('save')}</button>
+                onClick={() => void a.run(async () => r.setConfig(await request<Config>('/api/calibration', json('POST', {points}))), t('saved'))}><Save size={15}/>{t('save')}</button>
               <button className="button secondary" onClick={() => {setPoints([]); setFit(undefined)}}>{t('reset')}</button>
             </div>
           </div>
@@ -177,10 +185,10 @@ export function Speed({r}: {r: Runtime}) {
             <div className="button-row"><button className="button secondary" onClick={() => setLine({...line, a: [], b: [], verified: false})}>{t('reset')}</button>
               <button className="button primary" disabled={line.a.length !== 2 || line.b.length !== 2 || a.busy} onClick={() => void a.run(async () => {
                 const existing = r.config?.lines.some(item => item.id === line.id)
-                r.setConfig(await api<Config>(existing ? `/api/speed/lines/${line.id}` : '/api/speed/lines', json(existing ? 'PUT' : 'POST', line)))
+                r.setConfig(await request<Config>(existing ? `/api/speed/lines/${line.id}` : '/api/speed/lines', json(existing ? 'PUT' : 'POST', line)))
               }, t('saved'))}><Save size={15}/>{t('save')}</button>
               {r.config?.lines.some(item => item.id === line.id) && <button className="button danger" aria-label={t('delete')} onClick={() => void a.run(async () => {
-                r.setConfig(await api<Config>(`/api/speed/lines/${line.id}`, json('DELETE'))); setLine(undefined)
+                r.setConfig(await request<Config>(`/api/speed/lines/${line.id}`, json('DELETE'))); setLine(undefined)
               })}><Trash2 size={15}/></button>}</div>
           </div></Panel>}
         </>}

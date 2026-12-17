@@ -10,11 +10,12 @@ import type { Config, EventType } from '../types'
 
 export function Rules({r}: {r: Runtime}) {
   const {t} = useTranslation()
+  const request = r.request || api
   const [draft, setDraft] = useState<Config | null>(r.config)
   const [selection, setSelection] = useState<EventType>(eventTypes[0])
   const [versions, setVersions] = useState<{revision: number; created_at: string}[]>([])
   const a = useAction()
-  const loadVersions = () => api<typeof versions>('/api/configuration/history').then(setVersions)
+  const loadVersions = () => request<typeof versions>('/api/configuration/history').then(setVersions)
   useEffect(() => { setDraft(r.config); void loadVersions().catch(() => {}) }, [r.config])
   if (!draft) return <Empty>{t('ready')}</Empty>
   const rule = draft.rules[selection]
@@ -38,6 +39,9 @@ export function Rules({r}: {r: Runtime}) {
             {selection === 'COLLISION_RISK' && <Field label={t('riskThreshold')}><select value={rule.risk_threshold}
               onChange={event => change({risk_threshold: event.target.value as typeof rule.risk_threshold})}>
               {['CAUTION','WARNING','CRITICAL'].map(key => <option key={key}>{key}</option>)}</select></Field>}
+            {r.publicAnalytics && selection !== 'COLLISION_RISK' && <Field label={t('severity')}><select value={rule.alert_grade || 'WARNING'}
+              onChange={event => change({alert_grade:event.target.value as typeof rule.alert_grade})}>
+              {['CAUTION','WARNING','CRITICAL'].map(key => <option key={key} value={key}>{t(key)}</option>)}</select></Field>}
             <label className="check-row"><input type="checkbox" checked={rule.snapshot} onChange={event => change({snapshot: event.target.checked})}/>{t('snapshot')}</label>
           </div>
         </Panel>
@@ -45,19 +49,19 @@ export function Rules({r}: {r: Runtime}) {
           {collisionFields.map(([field,label]) => <Field label={t(label)} key={field}>
             <input type="number" min="0" step=".01" value={draft.collision[field]} onChange={event => setDraft({...draft, collision:{...draft.collision, [field]: +event.target.value}})}/>
           </Field>)}
-          <Field label={t('detectorThreshold')}><input type="number" min=".1" max=".99" step=".01" value={draft.detector_threshold}
+          {!r.publicAnalytics && <><Field label={t('detectorThreshold')}><input type="number" min=".1" max=".99" step=".01" value={draft.detector_threshold}
             onChange={event => setDraft({...draft,detector_threshold:+event.target.value})}/></Field>
           <Field label="Forklift anchor X"><input type="number" min="0" max="1" step=".05" value={draft.forklift_anchor[0]}
             onChange={event => setDraft({...draft,forklift_anchor:[+event.target.value,draft.forklift_anchor[1]]})}/></Field>
           <Field label="Forklift anchor Y"><input type="number" min="0" max="1" step=".05" value={draft.forklift_anchor[1]}
-            onChange={event => setDraft({...draft,forklift_anchor:[draft.forklift_anchor[0],+event.target.value]})}/></Field>
+            onChange={event => setDraft({...draft,forklift_anchor:[draft.forklift_anchor[0],+event.target.value]})}/></Field></>}
         </div></Panel>}
         <div className="button-row">
           <button className="button primary" disabled={busy} onClick={() => void a.run(async () => {
-            r.setConfig(await api<Config>('/api/configuration', json('POST', draft)))
+            r.setConfig(await request<Config>('/api/configuration', json('POST', draft)))
           }, t('saved'))}><Save size={16}/>{t('save')}</button>
           <button className="button secondary" disabled={a.busy} onClick={() => void a.run(async () => {
-            r.setConfig(await api<Config>('/api/configuration/reset?rules_only=true', json('POST')))
+            r.setConfig(await request<Config>('/api/configuration/reset?rules_only=true', json('POST')))
           }, t('saved'))}><RotateCcw size={16}/>{t('reset')}</button>
         </div>
       </div>

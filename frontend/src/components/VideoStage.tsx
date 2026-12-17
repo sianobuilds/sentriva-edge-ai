@@ -11,11 +11,12 @@ interface Edit {points: Point[]; onPoint: (point: Point, index?: number) => void
 interface Props {
   frame: Frame | null; status: Status; source?: VideoSource; zones?: Zone[]; lines?: SpeedLine[]; calibration?: CalibrationPoint[]
   overlays?: Overlay; selectedPair?: string; edit?: Edit; compact?: boolean; imageUrl?: string
-  browserReplay?: {video: RefObject<HTMLVideoElement>; onPlayback: (playing: boolean) => void}
+  browserReplay?: {video: RefObject<HTMLVideoElement>; onPlayback: (playing: boolean) => void; onReady?: (video: HTMLVideoElement) => void}
+  syntheticPreview?: boolean
 }
 
 export function VideoStage({frame, status, source, zones = [], lines = [], calibration = [], overlays = defaultOverlay,
-                            selectedPair, edit, compact, imageUrl, browserReplay}: Props) {
+                            selectedPair, edit, compact, imageUrl, browserReplay, syntheticPreview}: Props) {
   const {t} = useTranslation()
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -73,6 +74,28 @@ export function VideoStage({frame, status, source, zones = [], lines = [], calib
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill()
       ctx.strokeStyle = '#09151e'; ctx.lineWidth = 1; ctx.stroke()
       if (text) { ctx.fillStyle = '#f0f4f8'; ctx.font = '600 11px Inter, sans-serif'; ctx.fillText(text, x + 8, y + 4) }
+    }
+    if (syntheticPreview) {
+      ctx.fillStyle='#111d29';ctx.fillRect(left,top,width,height)
+      for (let i=0;i<=20;i++) path([[i/20,0],[i/20,1]],'#213546')
+      for (let i=0;i<=12;i++) path([[0,i/12],[1,i/12]],'#213546')
+      path([[.04,.13],[.96,.13],[.96,.91],[.04,.91]],'#48617a',true)
+      path([[.04,.44],[.96,.44]],'#536778',false,undefined,true)
+      path([[.04,.76],[.96,.76]],'#536778',false,undefined,true)
+      for (const track of frame?.tracks || []) {
+        const [x,y,w,h]=track.bbox
+        const [sx,sy]=px([x,y])
+        if (track.class_id===0) {
+          dot([x+w/2,y+h*.18],'#84effe')
+          path([[x+w/2,y+h*.27],[x+w/2,y+h*.72],[x+w*.24,y+h]],'#84effe')
+          path([[x+w/2,y+h*.72],[x+w*.76,y+h]],'#84effe')
+        } else {
+          ctx.fillStyle='#ac7938';ctx.fillRect(sx+w*width*.13,sy+h*height*.34,w*width*.65,h*height*.54)
+          path([[x+w*.78,y+h*.76],[x+w,y+h*.76]],'#ffcf87')
+          path([[x+w*.78,y+h*.87],[x+w,y+h*.87]],'#ffcf87')
+          dot([x+w*.25,y+h*.87],'#16202a');dot([x+w*.66,y+h*.87],'#16202a')
+        }
+      }
     }
     if (overlays.zones) zones.filter(zone => zone.enabled).forEach(zone => path(zone.vertices, zone.color, true, zone.color + '29'))
     if (overlays.lines) lines.filter(line => line.enabled).forEach(line => {
@@ -138,10 +161,10 @@ export function VideoStage({frame, status, source, zones = [], lines = [], calib
       onPlay={() => browserReplay?.onPlayback(true)} onPause={() => browserReplay?.onPlayback(false)}
       onEnded={() => browserReplay?.onPlayback(false)}
       onLoadedMetadata={event => {
-        if (browserReplay) return
+        if (browserReplay) {browserReplay.onReady?.(event.currentTarget);return}
         event.currentTarget.currentTime = frame?.timestamp || 0
         if (status.state === 'running') void event.currentTarget.play().catch(() => {})
-      }} /> :
+      }} /> : syntheticPreview ? null :
       feed ? <img draggable={false} src={feed} alt={t('stream')} onLoad={event => {
         const element = event.currentTarget
         if (!frame && element.naturalHeight) setAspect(element.naturalWidth / element.naturalHeight)

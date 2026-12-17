@@ -14,11 +14,12 @@ const pretty = (number: number | undefined, unit = '', decimals = 2) => number =
 
 export function Models({r}: {r: Runtime}) {
   const {t} = useTranslation()
+  const request = r.request || api
   const [benchmark, setBenchmark] = useState<BenchIndex>({items:[],state:'idle'})
   const [token, setToken] = useState('')
   const [comparison, setComparison] = useState<'size'|'latency'|'memory'>('size')
   const a = useAction()
-  const fetchBench = () => api<BenchIndex>('/api/benchmarks').then(setBenchmark)
+  const fetchBench = () => request<BenchIndex>('/api/benchmarks').then(setBenchmark)
   useEffect(() => {void a.run(fetchBench)}, [])
   useEffect(() => {
     if (benchmark.state !== 'running') return
@@ -112,12 +113,12 @@ export function Models({r}: {r: Runtime}) {
               <dt>Input</dt><dd>{first.input.join(' × ')}</dd><dt>Threads</dt><dd>{first.threads}</dd><dt>Warm-up / N</dt><dd>{first.warmup} / {first.samples}</dd>
               <dt>Source resolution</dt><dd>{first.source_resolutions.join(', ')}</dd><dt>Scope</dt><dd>{first.scope}</dd></dl> : <Empty>{t('unmeasured')}</Empty>}
             {r.modelIndex?.quantization && <p className="subtle mono">QDQ · N={r.modelIndex.quantization.calibration_samples} · QLinearConv × {r.modelIndex.quantization.cpu_executed_ops?.QLinearConv ?? '—'}</p>}
-            <Field label="Admin token"><input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)}/></Field>
+            {!r.publicAnalytics && <><Field label="Admin token"><input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)}/></Field>
             <button className="button primary" disabled={!models.some(model => model.installed) || a.busy || benchmark.state === 'running'} onClick={() => void a.run(async () => {
               const options = json('POST',{samples:64,threads:2})
               if (token) options.headers = {...options.headers, Authorization:`Bearer ${token}`}
-              await api('/api/benchmarks/run',options); await fetchBench()
-            })}><Play size={15}/>{t(benchmark.state === 'running' ? 'running' : 'benchmark')}</button>
+              await request('/api/benchmarks/run',options); await fetchBench()
+            })}><Play size={15}/>{t(benchmark.state === 'running' ? 'running' : 'benchmark')}</button></>}
           </div>
         </Panel>
         <Panel title={t('modelReports')}>

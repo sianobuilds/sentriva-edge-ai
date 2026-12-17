@@ -8,7 +8,7 @@ export type ZoneType = 'PEDESTRIAN_ZONE' | 'FORKLIFT_ZONE' | 'LOADING_ZONE'
 export interface Zone {id: string; name: string; type: ZoneType; color: string; enabled: boolean; vertices: Point[]}
 export interface SpeedLine {id: string; name: string; a: Point[]; b: Point[]; distance: number; limit: number; direction: 'A_TO_B' | 'B_TO_A' | 'BOTH'; min_time: number; max_time: number; verified: boolean; enabled: boolean}
 export interface CalibrationPoint {image: Point; world: Point}
-export interface Rule {enabled: boolean; sensitivity: number; confidence: number; enter: number; release: number; cooldown: number; risk_threshold: 'CAUTION' | 'WARNING' | 'CRITICAL'; snapshot: boolean; retention_days: number}
+export interface Rule {alert_grade?: 'CAUTION' | 'WARNING' | 'CRITICAL'; enabled: boolean; sensitivity: number; confidence: number; enter: number; release: number; cooldown: number; risk_threshold: 'CAUTION' | 'WARNING' | 'CRITICAL'; snapshot: boolean; retention_days: number}
 export interface CollisionConfig {horizon: number; safe_distance: number; relative_envelope: number; warning_time: number; critical_time: number; tracking_threshold: number}
 export interface Config {
   revision: number; source_scope: string; detector_threshold: number; forklift_anchor: Point; collision: CollisionConfig

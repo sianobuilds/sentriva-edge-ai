@@ -1,172 +1,86 @@
-import { useEffect, useRef, useState } from 'react'
-import { BarChart3, Camera, Crosshair, Globe2, Maximize, Pause, Play, Radio, ShieldCheck } from 'lucide-react'
+import { useCallback,useEffect,useMemo,useRef,useState } from 'react'
+import { Activity,BarChart3,Boxes,Camera,Clock3,Crosshair,Globe2,Gauge,Radio,ShieldCheck,SlidersHorizontal,TriangleAlert,Wifi } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Empty, Field, Notice, Panel, count, megabytes, seconds } from '../components/Primitives'
-import { defaultOverlay, VideoStage } from '../components/VideoStage'
-import type { Benchmark, Evaluation, Frame, Point, Status, Track, VideoSource, Zone } from '../types'
+import { Empty,Field,Notice,Panel,Risk,count } from '../components/Primitives'
+import type { Overlay } from '../components/VideoStage'
+import type { Runtime } from '../hooks/runtime'
+import type { Benchmark,Config,Evaluation,EventRecord,Frame,ModelIndex,Status,VideoSource } from '../types'
+import { Collision } from './Collision'
+import { Speed,Zones } from './Editors'
+import { Rules } from './Rules'
+import { Timeline,ReplayHistory } from '../replay/History'
+import { ReplayDevice,Objects,Research,RuleStates,SourcePicker,CollisionSettings } from '../replay/Panels'
+import { PlaybackContext,ReplayStage } from '../replay/Stage'
+import { analyze,defaultConfig,frameAt,riskRank,type Alert,type ReplayFrame } from '../replay/engine'
+import { asset,defaults,load,profileKey,recordedAlerts,replayVideo,requestAdapter,save,type Catalog,type Reports,type Source,type Tracks } from '../replay/session'
 
-const mode = 'RECORDED INFERENCE REPLAY'
-const clipPath = '/replay/clip.webm'
-const sourcePage = 'https://www.dvidshub.net/video/946396/logistics-forklift-operations'
-const notice = 'The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.'
-const tabs = [{id:'monitor', icon:Camera}, {id:'zones', icon:Crosshair}, {id:'models', icon:BarChart3}] as const
-type Page = typeof tabs[number]['id']
-type RecordedFrame = Pick<Frame, 'frame_index'|'timestamp'|'width'|'height'|'timestamp_source'> & {tracks: Omit<Track, 'ground_position'>[]}
-type Replay = {model: string; frames: RecordedFrame[]}
-const copy = {
-  ja: {scope:'公開リプレイ | 記録済みの CPU 推論を動画と同期して表示します。設定はこのブラウザーに保存され、記録済み判定は変わりません。', privacy:'元の解像度を維持し、顔やヘルメットの識別部分をぼかしています。音声は削除済みです。検出枠は元映像の記録値です。', error:'公開リプレイのデータを読み込めませんでした。', model:'保持データ 213 枚で評価した結果'},
-  en: {scope:'Public replay | Recorded CPU inference synchronized to the clip. Settings stay in this browser and leave the recorded results fixed.', privacy:'Faces and identifying helmet markings are blurred at the original video resolution. Audio was removed. Detection boxes come from the original recording run.', error:'The public replay data could not be loaded.', model:'Evaluation on 213 held-out images'},
-  ko: {scope:'공개 리플레이 | 저장된 CPU 추론을 영상과 동기화합니다. 설정은 이 브라우저에 저장되며 기록된 판정은 그대로 유지됩니다.', privacy:'원본 해상도를 유지하고 얼굴과 헬멧의 식별 표식만 흐리게 처리했습니다. 음성은 제거했습니다. 검출 박스는 원본 영상의 추론 기록을 사용합니다.', error:'공개 리플레이 데이터를 읽을 수 없습니다.', model:'홀드아웃 이미지 213장 평가 결과'},
-}
-const percentage = (value: number) => `${count(value * 100, 2)} %`
+const nav=[['monitor',Camera],['collision',TriangleAlert],['zones',Crosshair],['speed',Gauge],['rules',SlidersHorizontal],['history',Clock3],['models',BarChart3],['device',Wifi],['demo',Activity]] as const
+type Page=typeof nav[number][0]
+type Archive=Record<string,Alert>
+const positionMode='RECORDED INFERENCE REPLAY'
+const syntheticMode='SYNTHETIC SCENARIO TEST'
+const overlayDefaults:Overlay={boxes:true,ids:true,scores:true,trail:true,zones:true,lines:true,forecast:true}
+const rank=(alerts:Alert[])=>[...alerts].sort((a,b)=>riskRank(b.severity)-riskRank(a.severity)||a.confirmed-b.confirmed)
+const localeCopy={ja:{scope:'既存の推論記録を使った対話型解析リプレイ。再生中のルール計算と実記録を分けて表示します。',privacy:'映像は1080pの確認済みプライバシー処理版です。音声を除去し、識別可能な箇所だけぼかしています。',source:'Amanda Rae Moreno · USACE Logistics Activity · DVIDS',notice:'米国政府の映像掲載は、米国防総省による推奨を意味しません。',failed:'公開解析データを読み込めません。'},en:{scope:'Interactive analytics replay using existing inference tracks. Playback rules are calculated separately from immutable recorded results.',privacy:'Reviewed 1080p privacy-processed footage. Audio removed; only identifying regions are blurred.',source:'Amanda Rae Moreno · USACE Logistics Activity · DVIDS',notice:'Appearance of U.S. Department of War visual information does not imply endorsement.',failed:'Could not load the public analytics data.'},ko:{scope:'기존 추론 기록을 이용하는 대화형 분석 리플레이입니다. 재생 중 규칙 계산과 기존 기록을 구분합니다.',privacy:'검토된 1080p 개인정보 비식별 영상입니다. 음성은 제거하고 식별 가능한 부분만 흐리게 처리했습니다.',source:'Amanda Rae Moreno · USACE Logistics Activity · DVIDS',notice:'미 국방부 영상 게재는 미 국방부의 추천을 의미하지 않습니다.',failed:'공개 분석 데이터를 불러오지 못했습니다.'}}
 
-function loadPreference<T>(key: string, initial: T): T {
-  try { const saved = localStorage.getItem(key); return saved ? JSON.parse(saved) : initial } catch { return initial }
-}
+export function PublicReplay(){
+ const {t,i18n}=useTranslation();const language=(i18n.language.split('-')[0] in localeCopy?i18n.language.split('-')[0]:'ja') as keyof typeof localeCopy;const words=localeCopy[language]
+ const [page,setPage]=useState<Page>(()=>nav.some(([id])=>`#${id}`===location.hash)?location.hash.slice(1) as Page:'monitor')
+ const [catalog,setCatalog]=useState<Catalog>();const [reports,setReports]=useState<Reports|null>(null);const [failed,setFailed]=useState(false)
+ const [sourceId,setSourceId]=useState(()=>load('source','fp32'));const [trackStore,setTrackStore]=useState<Record<string,Tracks>>({});const loading=useRef(new Set<string>())
+ const sources=catalog?.sources||[];const source=sources.find(item=>item.id===sourceId)
+ const [profiles,setProfiles]=useState<Record<string,Config>>(()=>load('profiles',{}));const key=source?profileKey(source):'logistics'
+ const config=useMemo(()=>source?(profiles[key]||defaults(source)):defaultConfig,[source,key,profiles])
+ const [archive,setArchive]=useState<Archive>(()=>load('events',{}));const [versions,setVersions]=useState<{revision:number;created_at:string}[]>(()=>load('versions',[]))
+ const [time,setTime]=useState(0);const position=useRef(0);const [duration,setDuration]=useState(0);const [playing,setPlaying]=useState(false);const [ready,setReady]=useState(false);const [looping,setLooping]=useState(true)
+ const [overlays,setOverlays]=useState<Overlay>(()=>({...overlayDefaults,...load('overlays',{})}));const video=useRef<HTMLVideoElement>(null);const [clip,setClip]=useState<Blob>();const [runNonce,setRunNonce]=useState(0)
+ const [clipUrl,setClipUrl]=useState('')
+ useEffect(()=>{let alive=true;void Promise.all([asset<Catalog>('analytics.json'),asset<Evaluation>('metrics.json'),asset<Benchmark>('benchmark-fp32.json'),asset<Benchmark>('benchmark-int8.json')]).then(([meta,evaluation,fp32,int8])=>{if(alive){setCatalog(meta);setReports({evaluation,benchmarks:[fp32,int8]})}}).catch(()=>{if(alive)setFailed(true)});void replayVideo().then(media=>{if(alive)setClip(media)}).catch(()=>{if(alive)setFailed(true)});return()=>{alive=false}},[])
+ useEffect(()=>{if(!clip)return;const url=URL.createObjectURL(clip);setClipUrl(url);return()=>URL.revokeObjectURL(url)},[clip])
+ useEffect(()=>{if(!source||trackStore[source.id]||loading.current.has(source.id))return;const ctl=new AbortController();loading.current.add(source.id);void asset<Tracks>(source.file,ctl.signal).then(data=>{if(!ctl.signal.aborted)setTrackStore(old=>({...old,[source.id]:data}))}).catch(()=>{if(!ctl.signal.aborted)setFailed(true)}).finally(()=>loading.current.delete(source.id));return()=>ctl.abort()},[source,trackStore])
+ const tracks=source?trackStore[source.id]:undefined
+ const commit=useCallback((next:Config)=>{const revision=(profiles[key]?.revision??config.revision)+1;const saved={...next,revision,source_scope:key};const all={...profiles,[key]:saved};setProfiles(all);save('profiles',all);const created_at=new Date().toISOString().replace('T',' ').slice(0,19);const history=[{revision,created_at},...versions].slice(0,40);setVersions(history);save('versions',history);return saved},[profiles,key,config.revision,versions])
+ const analysis=useMemo(()=>tracks&&source?analyze(tracks.frames,config,source.id,source.synthetic):undefined,[tracks,source,config,runNonce])
+ const index=tracks?frameAt(tracks.frames,time):-1;const frame=analysis?.frames[index]||null
+ const recorded=source&&!source.synthetic&&tracks?recordedAlerts(source,tracks.nativeEvents):[]
+ const visibleAlerts=analysis?.alerts.filter(item=>item.confirmed<=time+1e-6&&(item.end===null||item.end>time+1e-6))||[]
+ const allAlerts=useMemo(()=>[...recorded,...Object.values(archive),...(analysis?.alerts||[])].filter((item,index,all)=>all.findIndex(other=>other.id===item.id)===index),[recorded,archive,analysis])
+ useEffect(()=>{if(!analysis||!source)return;const reached=analysis.alerts.filter(item=>item.confirmed<=time+1e-6);if(!reached.length)return;setArchive(previous=>{let changed=false;const next={...previous};for(const event of reached){if(!next[event.id]){next[event.id]=event;changed=true}}if(!changed)return previous;save('events',next);return next})},[analysis,source,time])
+ const videoSource:VideoSource=source?{id:source.id,name:source.synthetic?t('publicScenario_'+source.id):'DVIDS 946396 · Logistics Forklift Operations',kind:source.synthetic?syntheticMode:positionMode,available:source.synthetic||Boolean(clip),url:source.synthetic?undefined:clipUrl,license:source.synthetic?'C++ deterministic test scenario':'DVIDS public domain; reviewed privacy derivative'}:{id:'',name:'',kind:positionMode,available:false}
+ const status:Status={state:playing?'running':'paused',mode:source?.synthetic?syntheticMode:positionMode,source_id:source?.id||null,model_id:source?.synthetic?null:sourceId,run_id:source?`${source.id}/${config.revision}`:null}
+ const eventRows:EventRecord[]=(analysis?.alerts||[]).map(event=>({run_id:`${event.source}/${event.revision}`,id:event.id,recorded_at:new Date(event.confirmed*1000).toISOString(),type:event.type,severity:event.severity,track_ids:event.tracks,mode:source?.synthetic?syntheticMode:positionMode,end_time:event.end,start_time:event.start,duration:event.end===null?null:event.end-event.start,zone_id:event.zone,state:event.end===null?'ACTIVE':'CLEARED',camera_id:source?.id||'replay',confidence:event.confidence,signal_status:'LOCAL REPLAY',test_data:source?.synthetic||false,rule_version:event.revision,model_version:source?.model||null,details:event.details}))
+ const runtime=useMemo(()=>({frame,status,setStatus:(_status:Status)=>{},online:true,events:eventRows.filter(event=>Number(event.recorded_at)<=(time+1e-6)),system:null,config,setConfig:(next:Config|null)=>{if(next)commit(next)},refreshConfig:async()=>{},videos:source?[videoSource]:[],refreshVideos:async()=>{},modelIndex:reports&&catalog?({active:sourceId,items:['fp32','int8'].map(id=>({id,version:sources.find(s=>s.id===id)?.model||id,architecture:catalog.registry.architecture,input:catalog.registry.input,parameters:catalog.registry.parameters,class_count:2,classes:['Person','Forklift'],format:'ONNX',quantization:id==='int8'?'INT8 QDQ':'FP32',size_bytes:reports.benchmarks.find(b=>b.model===id)?.size_bytes??null,installed:true,dataset:catalog.registry.dataset,epoch:catalog.registry.epoch,training_status:catalog.registry.training_status})),reports:[],evaluation:reports.evaluation,quantization:catalog.quantization} as ModelIndex):null,refreshModels:async()=>{},scenarios:[],failure:'',request:requestAdapter(config,reports,versions,next=>next,key=>t(key)),Stage:ReplayStage,publicAnalytics:true,resetZones:(empty:boolean)=>commit({...config,zones:empty?[]:defaults(source!).zones})}),[frame,status,eventRows,time,config,commit,source,sourceId,videoSource,reports,catalog,sources,versions,t]) as unknown as Runtime
 
-function savePreference(key: string, value: unknown) {
-  try {localStorage.setItem(key, JSON.stringify(value))} catch { /* Browser storage is optional. */ }
-}
-
-function currentFrame(frames: RecordedFrame[], time: number) {
-  let low = 0, high = frames.length
-  while (low < high) {
-    const mid = (low + high) >>> 1
-    if (frames[mid].timestamp <= time) low = mid + 1
-    else high = mid
-  }
-  return frames[Math.max(0, low - 1)]
-}
-
-async function asset<T>(name: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(`/replay/${name}.json`, {signal})
-  if (!response.ok) throw new Error(response.statusText)
-  return response.json()
-}
-
-export function PublicReplay() {
-  const {t, i18n} = useTranslation()
-  const messages = copy[i18n.language as keyof typeof copy] || copy.ja
-  const [page, setPage] = useState<Page>(() => tabs.find(tab => `#${tab.id}` === location.hash)?.id || 'monitor')
-  const [replay, setReplay] = useState<Replay>()
-  const [clip, setClip] = useState<string>()
-  const [metrics, setMetrics] = useState<Evaluation>()
-  const [benchmarks, setBenchmarks] = useState<Benchmark[]>([])
-  const [failed, setFailed] = useState(false)
-  const [overlays, setOverlays] = useState(() => ({...defaultOverlay, ...loadPreference('sentriva-replay-overlays', {})}))
-  const [zone, setZone] = useState<Zone | null>(() => loadPreference('sentriva-replay-zone', null))
-  const [points, setPoints] = useState<Point[]>(() => zone?.vertices || [])
-  const [name, setName] = useState(zone?.name || '')
-  const [color, setColor] = useState(zone?.color || '#24b8d3')
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const video = useRef<HTMLVideoElement>(null)
-  const fullscreen = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let localClip: string | undefined
-    // Fetch the compact clip once so seeking works even without HTTP byte ranges.
-    const media = fetch(clipPath, {signal:controller.signal}).then(response => {
-      if (!response.ok) throw new Error(response.statusText)
-      return response.blob()
-    })
-    void Promise.all([asset<Replay>('tracks', controller.signal), asset<Evaluation>('metrics', controller.signal),
-      asset<Benchmark>('benchmark-fp32', controller.signal), asset<Benchmark>('benchmark-int8', controller.signal), media])
-      .then(([tracks, scores, fp32, int8, blob]) => {
-        if (controller.signal.aborted) return
-        localClip = URL.createObjectURL(blob)
-        setClip(localClip); setReplay(tracks); setMetrics(scores); setBenchmarks([fp32, int8])
-      })
-      .catch(() => {if (!controller.signal.aborted) setFailed(true)})
-    return () => {controller.abort(); if (localClip) URL.revokeObjectURL(localClip)}
-  }, [])
-  useEffect(() => {
-    if (page === 'models') return
-    const timer = window.setInterval(() => {
-      const media = video.current
-      if (!media) return
-      setTime(Math.round(media.currentTime * 100) / 100)
-      if (Number.isFinite(media.duration)) setDuration(media.duration)
-    }, 65)
-    return () => window.clearInterval(timer)
-  }, [page])
-
-  const source: VideoSource = {id:'public-logistics', available:Boolean(clip), kind:'RECORDED_VIDEO',
-    name:'Logistics Forklift Operations', url:clip}
-  const pick = replay && currentFrame(replay.frames, time)
-  const frame: Frame | null = pick ? {...pick, tracks:pick.tracks.map(track => ({...track,ground_position:null})),
-    run_id:'public-replay', mode, source_id:source.id, model_id:'fp32', pairs:[], speed:[], events:[],
-    active_events:0, revision:0, calibration:{valid:false, rms:null, reason:''}, inference_ms:null,
-    processing_fps:null, video_fps:null, dropped_frames:0, backend:'', queue_depth:0, drop_policy:''} : null
-  const status: Status = {state: playing ? 'running' : 'paused', mode, source_id:source.id,
-    model_id:'fp32', run_id:'public-replay'}
-  const overlayOptions = [['boxes','bounds'], ['ids','ids'], ['scores','confidence'], ['trail','trails'], ['zones','zones']] as const
-  const navigate = (id: Page) => {
-    if (id === 'models') {video.current?.pause(); setPlaying(false)}
-    setPage(id)
-    history.replaceState(null, '', `#${id}`)
-  }
-  const saveZone = () => {
-    const next: Zone = {id:'preview-zone', name:name.trim(), color, enabled:true, type:'PEDESTRIAN_ZONE', vertices:points}
-    setZone(next); savePreference('sentriva-replay-zone', next)
-  }
-  const saved = zone && zone.name === name.trim() && zone.color === color && zone.vertices === points
-
-  return <>
-    <header className="header"><div className="header-inner">
-      <a href="#monitor" className="brand" onClick={event => {event.preventDefault(); navigate('monitor')}} aria-label="SENTRIVA Edge AI">
-        <span className="brand-icon"><ShieldCheck size={23}/></span><span><b>SENTRIVA <em>Edge AI</em></b><small>INDUSTRIAL SAFETY INTELLIGENCE</small></span>
-      </a>
-      <div className="header-data"><span className="header-model" title={replay?.model}>FP32 · E10</span>
-        <span className="mode-tag"><Radio size={14}/>{t('replayMode')}</span>
-        <label className="language"><Globe2 size={15}/><select aria-label="Language" value={i18n.language}
-          onChange={event => void i18n.changeLanguage(event.target.value)}><option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option></select></label>
-      </div>
-    </div><nav className="navigation" aria-label="SENTRIVA">{tabs.map(({id,icon:Icon}) =>
-      <button key={id} type="button" aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}
-        className={page === id ? 'nav-tab active' : 'nav-tab'}><Icon size={15}/>{t(id)}</button>)}</nav></header>
-
-    <main className="app-main"><div className="page-heading"><div><h1>{t(page)}</h1><p>{messages.scope}</p></div></div>
-      <Notice message={failed ? messages.error : undefined} error={failed}/>
-      {page === 'models' ? <Panel title={messages.model}>
-        {!metrics ? <Empty>{t('unmeasured')}</Empty> : <div className="table-wrap"><table><thead><tr>
-          {[t('model'),t('classes'),'Precision','Recall','AP50','mAP50–95'].map(label => <th scope="col" key={label}>{label}</th>)}
-        </tr></thead><tbody>{Object.entries(metrics.models).flatMap(([id, entry]) => Object.entries(entry.classes).map(([label, score]) =>
-          <tr key={id + label}><th scope="row">{id.toUpperCase()}</th><td>{label}</td><td>{percentage(score.precision)}</td>
-            <td>{percentage(score.recall)}</td><td>{percentage(score.ap50)}</td><td>{percentage(score.map50_95)}</td></tr>))}</tbody></table></div>}
-        {!!benchmarks.length && <div className="table-wrap"><table><thead><tr><th>{t('model')}</th><th>{t('size')}</th><th>{t('average')}</th><th>Runtime</th></tr></thead>
-          <tbody>{benchmarks.map(item => <tr key={item.model}><th>{item.model.toUpperCase()}</th><td>{megabytes(item.size_bytes)}</td>
-            <td>{count(item.mean_ms,2)} ms</td><td>{item.os} · {item.runtime}</td></tr>)}</tbody></table></div>}
-      </Panel> : <div className="workbench"><div className="workbench-main">
-        <Panel className="video-panel" title={<><Camera size={17}/>{source.name}</>} action={<button className="icon-button"
-          aria-label={t('fullscreen')} onClick={() => void fullscreen.current?.requestFullscreen()}><Maximize size={17}/></button>}>
-          <div ref={fullscreen} className="fullscreen-body"><VideoStage frame={frame} status={status} source={source}
-            browserReplay={{video, onPlayback:setPlaying}} imageUrl="/replay/poster.jpg" overlays={overlays} zones={page === 'monitor' && zone ? [zone] : []}
-            edit={page === 'zones' ? {kind:'polygon', color, points, onPoint:(point, index) => setPoints(current =>
-              index === undefined ? (current.length < 32 ? [...current, point] : current) : current.map((old, i) => i === index ? point : old))} : undefined}/></div>
-          <div className="transport"><button className="icon-button" disabled={!frame} aria-label={t(playing ? 'pause' : 'play')} onClick={() => {
-            if (video.current?.paused) void video.current.play().catch(() => setFailed(true))
-            else video.current?.pause()
-          }}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button><span className="time-code">{seconds(time)}</span>
-          <input className="seek" type="range" step="0.05" min="0" max={duration || 1} disabled={!duration} value={Math.min(time, duration)}
-            aria-label={t('seek')} onChange={event => {if (video.current) video.current.currentTime = Number(event.target.value); setTime(Number(event.target.value))}}/>
-          <span className="time-code">{seconds(duration)}</span></div>
-        </Panel><div className="asset-credit"><p>{messages.privacy}</p><p>{notice}</p>
-          <a href={sourcePage} target="_blank" rel="noreferrer">Amanda Rae Moreno · USACE Logistics Activity · DVIDS ↗</a></div>
-      </div><div className="sidebar"><Panel title={t('overlays')}><div className="toggle-grid">
-        {overlayOptions.map(([key,label]) => <label key={key}><input type="checkbox" checked={overlays[key]} onChange={event => {
-          const next = {...overlays,[key]:event.target.checked}; setOverlays(next); savePreference('sentriva-replay-overlays', next)
-        }}/>{t(label)}</label>)}
-      </div></Panel>{page === 'zones' && <Panel title={t('zones')}><div className="panel-body form-stack">
-        <Field label={t('name')}><input aria-label={t('name')} maxLength={48} value={name} onChange={event => setName(event.target.value)}/></Field>
-        <Field label={t('color')}><input type="color" aria-label={t('color')} value={color} onChange={event => setColor(event.target.value)}/></Field>
-        <span className="tag">{t('vertices')} · {points.length}</span>
-        <div className="button-row"><button className="button primary" disabled={!name.trim() || points.length < 3} onClick={saveZone}>{t('save')}</button>
-          <button className="button secondary" onClick={() => {setPoints([]); setName(''); setZone(null); savePreference('sentriva-replay-zone', null)}}>{t('reset')}</button></div>
-        <Notice message={saved ? t('saved') : undefined}/>
-      </div></Panel>}</div></div>}
-    </main><footer><span><ShieldCheck size={14}/>{t('certification')}</span><span className="mono">SENTRIVA · REPLAY</span></footer>
-  </>
+ const seek=useCallback((value:number)=>{const next=Math.max(0,Math.min(duration||source?.duration||value,value));position.current=next;setTime(next);if(video.current&&Number.isFinite(video.current.duration))video.current.currentTime=next},[duration,source])
+ const reset=useCallback(()=>{seek(0);setPlaying(false);if(video.current)video.current.pause();setRunNonce(n=>n+1)},[seek])
+ const toggle=useCallback(()=>{if(source?.synthetic){setPlaying(value=>!value);return}if(video.current?.paused)void video.current.play().then(()=>setPlaying(true)).catch(()=>setPlaying(false));else video.current?.pause()},[source])
+ const choose=(id:string)=>{if(!sources.some(item=>item.id===id))return;video.current?.pause();setPlaying(false);setReady(false);position.current=0;setTime(0);setDuration(sources.find(item=>item.id===id)?.duration||0);setSourceId(id);save('source',id);setRunNonce(n=>n+1)}
+ useEffect(()=>{if(!source?.synthetic||!playing)return;let last=performance.now();const timer=window.setInterval(()=>{const now=performance.now();const next=position.current+(now-last)/1000;last=now;const end=source.duration||0;if(end&&next>=end){if(looping){position.current=0;setTime(0);setRunNonce(n=>n+1)}else{position.current=end;setTime(end);setPlaying(false)}return}position.current=next;setTime(next)},40);return()=>window.clearInterval(timer)},[source,playing,looping])
+ useEffect(()=>{if(source?.synthetic||!video.current)return;const timer=window.setInterval(()=>{const media=video.current;if(media&&Number.isFinite(media.currentTime)){position.current=media.currentTime;setTime(media.currentTime);if(Number.isFinite(media.duration)&&media.duration>0)setDuration(media.duration)}},45);return()=>window.clearInterval(timer)},[sourceId,page,ready])
+ useEffect(()=>{const next=video.current;if(next)next.loop=looping},[looping,sourceId,ready])
+ const switchPage=(id:Page)=>{if(id!==page){video.current?.pause();setPlaying(false);setPage(id);history.replaceState(null,'',`#${id}`)}}
+ const chooseScenario=(id:string)=>{choose(id);switchPage('demo');position.current=0;setTime(0)}
+ const active=rank(visibleAlerts);const rules=analysis?.states[index]||[];const modelName=source?.model||'SENTRIVA SSDLite · E10'
+ const player=<ReplayStage frame={frame} status={status} source={videoSource} zones={config.zones} lines={config.lines} calibration={config.calibration} imageUrl="/replay/poster.jpg"/>
+ const sourceBar=<div className="public-sourcebar"><SourcePicker sources={sources} selected={sourceId} choose={choose}/><span className={`tag ${source?.synthetic?'synthetic-tag':''}`}>{source?.synthetic?t('syntheticMode'):t('replayMode')}</span><span className="mono subtle">{source?.synthetic?'C++ fixture → browser replay':`${sourceId.toUpperCase()} · ${tracks?.frames.length??'…'} frames · ${tracks?.frames[0]?.width||1920}×${tracks?.frames[0]?.height||1080}`}</span><div className="public-mini-transport"><button className="button secondary small-button" onClick={toggle}>{playing?t('pause'):t('play')}</button><input type="range" min="0" max={duration||source?.duration||1} step=".05" value={Math.min(time,duration||source?.duration||1)} aria-label={t('seek')} onChange={event=>seek(Number(event.target.value))}/><span className="time-code">{time.toFixed(1)} / {(duration||source?.duration||0).toFixed(1)} s</span><button className="button secondary small-button" aria-pressed={looping} onClick={()=>setLooping(value=>!value)}>{t('loop')}</button></div></div>
+ const overlayControls=<div className="toggle-grid">{([['boxes','bounds'],['ids','ids'],['scores','confidence'],['trail','trails'],['zones','zones'],['lines','lines'],['forecast','forecast']] as const).map(([field,label])=><label key={field}><input type="checkbox" checked={overlays[field]} onChange={event=>{const next={...overlays,[field]:event.target.checked};setOverlays(next);save('overlays',next)}}/>{t(label)}</label>)}</div>
+ const scenarioButtons=<div className="scenario-grid">{['normal','collision','pedestrian','forklift','loading','overspeed'].map(id=><button key={id} className={`button ${sourceId===id?'primary':'secondary'}`} onClick={()=>chooseScenario(id)}>{t('publicScenario_'+id)}</button>)}</div>
+ const eventsForSource=allAlerts.filter(event=>event.source===source?.id)
+ const monitor=<><div className="workbench public-monitor"><div className="workbench-main"><Panel className="video-panel" title={<><Camera size={17}/>{videoSource.name||t('publicLoading')}</>} action={<Risk severity={source?.synthetic?'CAUTION':'NORMAL'}/>}>
+ {player}<div className="panel-note public-credit">{words.privacy}<br/><a href="https://www.dvidshub.net/video/946396/logistics-forklift-operations" target="_blank" rel="noreferrer">{words.source} · DVIDS ↗</a></div></Panel></div><aside className="sidebar"><Panel title={t('publicSource')}>{sourceBar}<p className="panel-note">{modelName} · {source?.synthetic?'fixture-driven':`recorded ${sourceId.toUpperCase()} inference`}</p></Panel><Objects frame={frame}/><Panel title={t('overlays')}>{overlayControls}</Panel><Panel title={t('activeEvents')}><div className="signal-summary"><span>{t('people')}</span><b>{frame?.tracks.filter(x=>x.class_id===0&&x.tracking_status!=='OCCLUDED').length??'—'}</b><span>{t('vehicles')}</span><b>{frame?.tracks.filter(x=>x.class_id===1&&x.tracking_status!=='OCCLUDED').length??'—'}</b><span>Timestamp</span><b>{frame?.timestamp.toFixed(2)??'—'} s</b></div>{active.length?active.map(event=><div className="signal" key={event.id}><strong>{t(event.type)}</strong><Risk severity={event.severity}/></div>):<Empty>{t('noEvents')}</Empty>}</Panel><RuleStates states={rules}/></aside></div><Timeline events={eventsForSource.filter(x=>x.provenance==='browser'||x.provenance==='synthetic')} seek={seek}/></>
+ const content=()=>{
+  if(!catalog||!source||!tracks)return <Panel title={t('publicLoading')}><Empty>{failed?words.failed:t('publicLoading')}</Empty></Panel>
+  if(page==='monitor')return monitor
+  if(page==='collision')return <>{sourceBar}<Collision r={runtime} settings={<CollisionSettings config={config} save={next=>commit(next)}/>} /><div className="panel-note">{t(source.synthetic?'publicSyntheticUnits':'publicRelativeUnits')}</div></>
+  if(page==='zones')return <>{sourceBar}<Zones r={runtime}/><Panel title={t('publicRuleState')}><RuleStates states={rules}/></Panel></>
+  if(page==='speed')return <>{sourceBar}<Speed r={runtime}/></>
+  if(page==='rules')return <>{sourceBar}<Rules r={runtime}/><RuleStates states={rules}/></>
+  if(page==='history')return <>{sourceBar}<ReplayHistory events={allAlerts} sources={sources}/></>
+  if(page==='models')return <Research catalog={catalog} reports={reports!} onViewSample={()=>{choose('fp32');switchPage('monitor')}}/>
+  if(page==='device')return <><ReplayDevice reports={reports} frameCount={tracks.frames.length}/><Panel title={t('publicRunInfo')}><div className="signal"><strong>{t('publicMode')}</strong><span className="tag">{t(source.synthetic?'syntheticMode':'replayMode')}</span></div><div className="signal"><strong>{t('publicActiveModel')}</strong><span className="mono">{modelName}</span></div><div className="signal"><strong>CPU inference</strong><span className="tag">{source.synthetic?t('publicNativeReference'):t('publicRecordedOnly')}</span></div></Panel></>
+  return <div className="showcase"><Panel title={t('demo')}><p className="panel-note">{t('publicScenarioNotice')}</p>{sourceBar}{scenarioButtons}<div className="button-row"><button className="button primary" onClick={toggle}>{playing?t('pause'):t('play')}</button><button className="button secondary" onClick={reset}>{t('resetDemo')}</button><button className="button secondary" onClick={()=>void document.documentElement.requestFullscreen().catch(()=>{})}>{t('fullscreen')}</button><label className="check-row"><input type="checkbox" checked={looping} onChange={event=>setLooping(event.target.checked)}/>{t('loop')}</label></div></Panel><div className="workbench"><div className="workbench-main"><Panel title={t('publicStage')}>{player}</Panel><Timeline events={eventsForSource.filter(x=>x.provenance==='synthetic')} seek={seek}/></div><div className="sidebar"><Panel title={t('scenario')}>{scenarioButtons}<p className="panel-note">{t('publicScenario_'+source.id)}</p></Panel><RuleStates states={rules}/><Objects frame={frame}/></div></div></div>
+ }
+ const subtitleKey=`sub${page[0].toUpperCase()}${page.slice(1)}`
+ return <PlaybackContext.Provider value={{video,synthetic:Boolean(source?.synthetic),playing,ready,time,duration,looping,overlays,onPlayback:setPlaying,onReady:element=>{element.loop=looping;setReady(true);if(position.current>0)element.currentTime=position.current;setDuration(Number.isFinite(element.duration)?element.duration:source?.duration||0)},seek,toggle,repeat:()=>setLooping(value=>!value),reset}}><header className="header"><div className="header-inner"><a href="#monitor" className="brand" onClick={event=>{event.preventDefault();switchPage('monitor')}}><span className="brand-icon"><ShieldCheck size={23}/></span><span><b>SENTRIVA <em>Edge AI</em></b><small>INDUSTRIAL SAFETY INTELLIGENCE</small></span></a><div className="header-data"><span className="header-model" title={modelName}>{modelName.replace('SENTRIVA ','')}</span><span className="mode-tag"><Radio size={14}/>{t(source?.synthetic?'syntheticMode':'replayMode')}</span><label className="language"><Globe2 size={15}/><select aria-label="Language" value={language} onChange={event=>void i18n.changeLanguage(event.target.value)}><option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option></select></label></div></div><nav className="navigation" aria-label="SENTRIVA">{nav.map(([id,Icon])=><button key={id} type="button" aria-current={page===id?'page':undefined} onClick={()=>switchPage(id)} className={page===id?'nav-tab active':'nav-tab'}><Icon size={15}/>{t(id)}</button>)}</nav></header>
+ <main className="app-main public-app"><div className="page-heading"><div><h1>{t(page)}</h1><p>{t(subtitleKey)} {words.scope}</p></div></div><Notice message={failed?words.failed:source&&!source.synthetic&&!clip?t('publicVideoLoading'):undefined} error={failed}/>{content()}</main><footer><span><ShieldCheck size={14}/>{t('certification')}</span><span className="mono">{t('replayMode')} · CPU · NPU 未検証</span></footer></PlaybackContext.Provider>
 }

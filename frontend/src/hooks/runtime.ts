@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { VideoStage } from '../components/VideoStage'
 import { api } from '../stores/api'
 import type { Config, EventRecord, Frame, ModelIndex, Scenario, Status, SystemStatus, VideoSource } from '../types'
 
@@ -83,4 +84,9 @@ export function useRuntime() {
     modelIndex, refreshModels, scenarios, failure}
 }
 
-export type Runtime = ReturnType<typeof useRuntime>
+export type Runtime = ReturnType<typeof useRuntime> & {
+  request?: typeof api
+  Stage?: typeof VideoStage
+  publicAnalytics?: boolean
+  resetZones?: (empty: boolean) => void
+}
