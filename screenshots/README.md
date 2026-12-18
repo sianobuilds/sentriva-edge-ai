@@ -32,6 +32,22 @@ Captured from the local Workers preview at 1440 × 900 using the Playwright suit
 | デバイス管理 | [08-device.png](public-replay/08-device.png) |
 | 展示会デモ | [09-demo.png](public-replay/09-demo.png) |
 
+## Public browser replay · V2
+
+The V2 captures are from the production replay build at 1440 × 900. The exhibition view uses the existing deterministic C++ fixture tracks and browser analysis results; it does not represent live camera inference. The recorded video and detection screens continue to use the same reviewed 1080p privacy derivative.
+
+| Screen | File |
+|---|---|
+| ライブモニタリング | [01-monitor.png](v2/01-monitor.png) |
+| 衝突予測 | [02-collision.png](v2/02-collision.png) |
+| 検知エリア設定 | [03-zones.png](v2/03-zones.png) |
+| 速度計測・キャリブレーション | [04-speed.png](v2/04-speed.png) |
+| イベント設定 | [05-rules.png](v2/05-rules.png) |
+| イベント履歴 | [06-history.png](v2/06-history.png) |
+| AIモデル性能評価 | [07-models.png](v2/07-models.png) |
+| デバイス管理 | [08-device.png](v2/08-device.png) |
+| 展示会デモ · 3D倉庫 | [09-demo.png](v2/09-demo.png) |
+
 ```bash
 npm --prefix frontend run build
 SENTRIVA_CAPTURE=1 PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/playwright" npm --prefix frontend run test:e2e

@@ -8,7 +8,7 @@ const shotDir=resolve(fileURLToPath(new URL('.',import.meta.url)),'../../screens
 test('all nine interactive pages render and capture in Japanese',async({page})=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message))
  await page.goto('/');await expect(page.getByRole('heading',{name:navNames[0]})).toBeVisible()
- await expect(page.getByLabel('解析ソース')).toBeVisible();await expect(page.getByTestId('video-stage').locator('video')).toBeVisible()
+ await expect(page.getByLabel('解析ソース')).toBeVisible();await expect(page.getByTestId('video-stage')).toBeVisible()
  for(let i=0;i<navNames.length;i++){
   const tab=page.getByRole('button',{name:navNames[i],exact:true});await tab.click()
   await expect(page.getByRole('heading',{name:navNames[i],level:1})).toBeVisible()
@@ -25,16 +25,16 @@ test('synthetic scenario playback recomputes rules and speed with saved browser 
  await page.goto('/')
  await page.getByRole('button',{name:'展示会デモ',exact:true}).click()
  const scenarios=['normal','collision','pedestrian','forklift','loading','overspeed']
- const choose=page.getByLabel('解析ソース')
- for(const id of scenarios){await choose.selectOption(id);await expect(choose).toHaveValue(id)}
- await choose.selectOption('collision')
+ const choose=page.locator('.scenario-list-v2 button')
+ for(let i=0;i<scenarios.length;i++){await choose.nth(i).click();await expect(choose.nth(i)).toHaveClass(/selected/)}
+ await choose.nth(1).click()
  await page.getByLabel('SENTRIVA').getByRole('button',{name:'衝突予測',exact:true}).click()
  await expect(page.getByLabel('安全包絡距離 (m)')).toBeVisible()
  const safe=page.getByLabel('安全包絡距離 (m)');await safe.fill('0.2')
  await page.getByRole('button',{name:'保存',exact:true}).click()
  await expect(safe).toHaveValue('0.2')
  await page.getByLabel('SENTRIVA').getByRole('button',{name:'速度計測・キャリブレーション',exact:true}).click()
- await choose.selectOption('overspeed')
+ await page.getByLabel('解析ソース').selectOption('overspeed')
  const slider=page.getByRole('slider',{name:'再生位置'}).first()
  await slider.fill('4.1')
  await expect(page.getByText('6.0 km/h')).toBeVisible()

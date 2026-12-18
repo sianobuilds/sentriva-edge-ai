@@ -16,6 +16,12 @@ Public URL: [SENTRIVA Edge AI](https://sentriva-edge-ai-replay.siano-builds.work
 | デバイス管理 | Target profile separated from measured Intel Mac CPU results, model sizes, CPU execution of QDQ operators, and pending vendor SDK, ARM, NPU and camera deployment status. |
 | 展示会デモ | Six named, deterministic C++ fixture scenarios with select, play, pause, seek, reset, repeat, fullscreen, computed events and state transitions. |
 
+### V2 presentation and simulator
+
+The recorded-monitoring workspace uses a single transport, a timestamped track/risk list, source/model provenance, compact counts and an event timeline. The exhibition view is a Three.js warehouse scene (MIT package, version 0.187.0) driven only by the selected scenario's frame timestamp and C++ fixture tracks. The worker does not generate separate motion or risk values: the browser consumes the same track positions, trail points, CPA/TTC pairs, configured zones and speed lines used by the reference analysis. Isometric, top, fixed-CCTV and track-follow cameras change only the scene view. Coordinates in this visualization are normalized scenario positions, not surveyed facility distances. It is marked SYNTHETIC SCENARIO TEST and remains separate from recorded detections.
+
+The production replay bundle lazy-loads the 3D scene from its own JavaScript asset when the exhibition page opens. The 1440 × 900 Japanese captures for all nine pages, plus the language and collision interaction checks, are in [screenshots/README.md](../screenshots/README.md#public-browser-replay--v2). The browser test checks that a selected collision scenario raises its computed risk overlay and state at the fixture's video time.
+
 Japanese is the default. English and Korean are available. Browser settings, scenario selection and computed history stay in that visitor's local storage. Public pages make no backend API requests. Recorded tracks are immutable. Changing a zone, threshold, line or rule only changes browser-computed results and leaves the recorded trace intact.
 
 ## Replay inputs and algorithm correspondence
